@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YASRA TEX – Rapports terrain</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="lucide.min.js"></script>
+<script>
+tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']},colors:{bg:'var(--bg)',sf:'var(--sf)',ln:'var(--ln)',ink:'var(--ink)',mu:'var(--mu)',ac:'var(--ac)',as:'var(--as)',ok:'var(--ok)',ko:'var(--ko)',wa:'var(--wa)',bl:'var(--bl)'}}}}
+</script>
+<style>
+:root{--bg:#f5f6f7;--sf:#fff;--ln:#e2e5e9;--ink:#17212b;--mu:#667381;--ac:#0b7a6e;--acf:#fff;--as:#e3f1ee;--ok:#15803d;--ko:#b42318;--wa:#b45309;--bl:#1d4ed8}
+body{background:var(--bg);color:var(--ink)}
+.bd{background:color-mix(in srgb,currentColor 12%,transparent)}
+.on{background:var(--ac);border-color:var(--ac);color:var(--acf)}
+</style>
+<style type="text/tailwindcss">
+@layer components{
+  .btn{@apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium border border-ln bg-sf text-ink hover:bg-bg hover:border-ac shadow-sm transition-all duration-150 active:scale-[0.98] cursor-pointer}
+  .btn-p{@apply bg-ac border-ac text-white hover:opacity-90}
+  .inp{@apply w-full px-3 py-2 text-sm rounded-lg border border-ln bg-sf text-ink focus:outline-none focus:border-ac focus:ring-2 focus:ring-ac}
+}
+</style>
+</head>
+<body class="font-sans text-sm">
+<div class="md:flex min-h-screen">
+  <aside class="sticky top-0 z-20 border-b md:border-b-0 md:border-r border-ln bg-sf md:w-56 md:h-screen md:flex md:flex-col shrink-0">
+    <div class="flex items-center gap-2 px-4 h-14 border-b border-ln font-semibold">
+      <span class="w-8 h-8 rounded bg-white ring-1 ring-ln flex items-center justify-center overflow-hidden shrink-0 p-0.5"><img src="logo.png" alt="YASRA TEX" class="w-full h-full object-contain"></span><span class="tracking-wide">YASRA TEX</span>
+    </div>
+    <nav id="nv" class="flex md:flex-col gap-1 p-2 overflow-x-auto"></nav>
+    <div id="user-box" class="hidden md:flex mt-auto items-center gap-2 p-4 border-t border-ln"></div>
+  </aside>
+
+  <main class="flex-1 min-w-0">
+    <header class="sticky top-0 z-10 flex items-center justify-between px-4 md:px-6 h-14 border-b border-ln bg-sf">
+      <h1 id="tl" class="font-semibold text-base"></h1>
+      <div class="relative">
+        <button class="btn" onclick="$('#bp').classList.toggle('hidden')" aria-label="Notifications"><i data-lucide="bell" class="w-4 h-4"></i><span id="bc"></span></button>
+        <div id="bp" class="hidden absolute right-0 top-11 w-72 bg-sf border border-ln rounded-lg shadow-lg z-30"></div>
+      </div>
+    </header>
+    <div id="v" class="p-4 md:p-6 space-y-4"></div>
+  </main>
+</div>
+
+<dialog id="dg" class="rounded-xl border border-ln bg-sf text-ink p-0 w-[92%] max-w-md shadow-xl backdrop:bg-black/45"></dialog>
+<div id="ts" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 bg-ink text-bg px-4 py-2 rounded-md opacity-0 transition-opacity pointer-events-none"></div>
+
+<script src="app.js"></script>
+<script>
+let fHotel = 'Tous', fEmp = 'Tous', fDate = '';
+let selectedId = reports[0]?.id || '';
+
+function render() {
+  const role = getRole();
+  const isLivreur = role === 'Livreur';
+  const pendingCount = reports.filter(r => r.s === 'À valider').length;
+
+  const filtered = reports.filter(r =>
+    (fHotel === 'Tous' || r.h === fHotel) &&
+    (fEmp === 'Tous' || r.e === fEmp) &&
+    (!fDate || r.d.includes(fDate))
+  );
+  const current = filtered.find(r => r.id === selectedId) || filtered[0];
+
+  $('#v').innerHTML = `
+    ${pendingCount > 0 && !isLivreur ? `
+      <div class="flex items-center justify-between p-3 rounded-lg bg-as border border-ac text-ac text-xs font-medium">
+        <span class="flex items-center gap-2">${I('bell')} Alerte : ${pendingCount} nouveau(x) rapport(s) en attente de validation.</span>
+      </div>
+    ` : ''}
+
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap gap-2">
+        <select onchange="fHotel=this.value;render()" class="inp w-auto">
+          <option value="Tous">Tous les hôtels</option>
+          ${hotels.map(h => `<option ${fHotel === h.n ? 'selected' : ''}>${h.n}</option>`).join('')}
+        </select>
+        <select onchange="fEmp=this.value;render()" class="inp w-auto">
+          <option value="Tous">Tous les livreurs</option>
+          ${employees.map(e => `<option ${fEmp === e.n ? 'selected' : ''}>${e.n}</option>`).join('')}
+        </select>
+        <input type="text" value="${fDate}" oninput="fDate=this.value;render()" placeholder="Date (ex: 10/12)" class="inp w-36">
+      </div>
+      <button onclick="openNewReport()" class="btn btn-p">${I('file-plus')} Nouveau rapport</button>
+    </div>
+
+    <div class="grid lg:grid-cols-3 gap-4">
+      <div class="${CARD} lg:col-span-1 divide-y divide-ln">
+        ${filtered.map(r => `
+          <div onclick="selectedId='${r.id}';render()" class="p-3.5 cursor-pointer hover:bg-bg ${current?.id === r.id ? 'bg-as' : ''}">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-semibold">${r.id}</span>
+              ${bd(r.s)}
+            </div>
+            <div class="font-medium mt-1">${r.h}</div>
+            <div class="text-xs text-mu mt-0.5">${r.e} · ${r.d} · ${r.q} unités</div>
+          </div>
+        `).join('') || `<div class="p-6 text-center text-mu">Aucun rapport</div>`}
+      </div>
+
+      <div class="${CARD} lg:col-span-2 p-5">
+        ${current ? `
+          <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-ln">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="font-semibold text-base">${current.id} – ${current.h}</h2>
+                ${bd(current.s)}
+              </div>
+              <p class="text-xs text-mu mt-1">Livraison ${current.l} · Par ${current.e} le ${current.d} · Quantité : ${current.q}</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="exportPDF('${current.id}')" class="btn text-xs">${I('download')} Exporter PDF</button>
+              ${!isLivreur ? `<button onclick="deleteReport('${current.id}')" class="btn text-xs text-ko">${I('trash-2')}</button>` : ''}
+            </div>
+          </div>
+
+          <div class="py-4 space-y-4">
+            <div>
+              <div class="text-xs font-medium text-mu mb-1 flex items-center gap-1.5">${I('message-square', 'w-3.5 h-3.5 text-ac')} Retour client</div>
+              <p class="p-3 rounded-md bg-bg text-sm">${current.fb}</p>
+            </div>
+            <div>
+              <div class="text-xs font-medium text-mu mb-1 flex items-center gap-1.5">${I('clipboard', 'w-3.5 h-3.5 text-ac')} Observations terrain</div>
+              <p class="p-3 rounded-md bg-bg text-sm">${current.ob}</p>
+            </div>
+            <div>
+              <div class="text-xs font-medium text-mu mb-1 flex items-center gap-1.5">${I('paperclip', 'w-3.5 h-3.5 text-ac')} Pièces jointes (${current.att.length})</div>
+              <div class="flex flex-wrap gap-2">
+                ${current.att.map(a => `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-ln text-xs bg-sf">${I('paperclip', 'w-3.5 h-3.5 text-mu')} ${a}</span>`).join('') || '<span class="text-xs text-mu">Aucune pièce jointe</span>'}
+              </div>
+            </div>
+          </div>
+
+          ${!isLivreur ? `
+            <div class="pt-4 border-t border-ln flex flex-wrap gap-2">
+              <button onclick="setReportStatus('${current.id}', 'Validé')" class="btn btn-p text-xs">${I('check')} Valider le rapport</button>
+              <button onclick="setReportStatus('${current.id}', 'À corriger')" class="btn text-xs text-wa">${I('alert-triangle')} Demander une correction</button>
+            </div>
+          ` : ''}
+        ` : `<div class="text-center text-mu py-10">Sélectionnez un rapport</div>`}
+      </div>
+    </div>
+  `;
+  if (window.lucide) lucide.createIcons();
+}
+
+function setReportStatus(id, status) {
+  const r = reports.find(x => x.id === id);
+  if (r) {
+    r.s = status;
+    addActivity(`Rapport ${id} marqué "${status}"`);
+    render();
+    toast(`Rapport ${id} : ${status}`);
+  }
+}
+
+function exportPDF(id) {
+  toast(`Export PDF de ${id} généré...`);
+  setTimeout(() => window.print(), 300);
+}
+
+function deleteReport(id) {
+  const idx = reports.findIndex(r => r.id === id);
+  if (idx > -1) {
+    reports.splice(idx, 1);
+    selectedId = reports[0]?.id || '';
+    render();
+    toast(`Rapport ${id} supprimé`);
+  }
+}
+
+function openNewReport() {
+  openModal(`
+    <form onsubmit="saveReport(event)">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-ln">
+        <h3 class="font-semibold text-base flex items-center gap-2">${I('file-plus', 'w-4 h-4 text-ac')} Nouveau rapport terrain</h3>
+        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg text-mu hover:bg-bg hover:text-ink">${I('x')}</button>
+      </div>
+      <div class="p-5 space-y-3.5">
+        <div><label class="block text-xs font-medium text-mu mb-1">Hôtel</label><select id="rh" class="inp">${hotels.map(h => `<option>${h.n}</option>`).join('')}</select></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-medium text-mu mb-1">Livreur</label><select id="re" class="inp">${employees.map(e => `<option>${e.n}</option>`).join('')}</select></div>
+          <div><label class="block text-xs font-medium text-mu mb-1">Quantité</label><input id="rq" type="number" min="1" value="15" class="inp" required></div>
+        </div>
+        <div><label class="block text-xs font-medium text-mu mb-1">Retour client</label><textarea id="rfb" class="inp" rows="2" placeholder="Retour du client..." required></textarea></div>
+        <div><label class="block text-xs font-medium text-mu mb-1">Observations terrain</label><textarea id="rob" class="inp" rows="2" placeholder="Observations terrain..." required></textarea></div>
+        <div>
+          <label class="block text-xs font-medium text-mu mb-1">Pièces jointes (photos / bon signé)</label>
+          <input id="ratt" type="file" multiple class="text-xs">
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-ln bg-bg rounded-b-xl">
+        <button type="button" onclick="closeModal()" class="btn">Annuler</button>
+        <button type="submit" class="btn btn-p">${I('send')} Envoyer le rapport</button>
+      </div>
+    </form>
+  `);
+}
+
+function saveReport(e) {
+  e.preventDefault();
+  const files = Array.from($('#ratt').files || []).map(f => f.name);
+  const id = 'RAP-0' + (reports.length + 28);
+  reports.unshift({
+    id, l: 'DEL-NEW', e: $('#re').value, h: $('#rh').value, d: 'Aujourd’hui',
+    q: +$('#rq').value, s: 'À valider', fb: $('#rfb').value, ob: $('#rob').value, att: files
+  });
+  notifications.unshift({ id: Date.now(), text: `Nouveau rapport ${id} envoyé par ${$('#re').value}`, time: 'à l’instant', link: 'reports.html', unread: true });
+  addActivity(`${$('#re').value} a envoyé le rapport ${id}`);
+  selectedId = id;
+  closeModal(); renderNotifications(); render();
+  toast(`Rapport ${id} envoyé !`);
+}
+
+initLayout(getRole() === 'Livreur' ? 'Nouveau Rapport' : 'Rapports terrain', 'reports.html');
+render();
+</script>
+</body>
+</html>

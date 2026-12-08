@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YASRA TEX – Employés & Livraisons</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="lucide.min.js"></script>
+<script>
+tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']},colors:{bg:'var(--bg)',sf:'var(--sf)',ln:'var(--ln)',ink:'var(--ink)',mu:'var(--mu)',ac:'var(--ac)',as:'var(--as)',ok:'var(--ok)',ko:'var(--ko)',wa:'var(--wa)',bl:'var(--bl)'}}}}
+</script>
+<style>
+:root{--bg:#f5f6f7;--sf:#fff;--ln:#e2e5e9;--ink:#17212b;--mu:#667381;--ac:#0b7a6e;--acf:#fff;--as:#e3f1ee;--ok:#15803d;--ko:#b42318;--wa:#b45309;--bl:#1d4ed8}
+body{background:var(--bg);color:var(--ink)}
+.bd{background:color-mix(in srgb,currentColor 12%,transparent)}
+.on{background:var(--ac);border-color:var(--ac);color:var(--acf)}
+</style>
+<style type="text/tailwindcss">
+@layer components{
+  .btn{@apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium border border-ln bg-sf text-ink hover:bg-bg hover:border-ac shadow-sm transition-all duration-150 active:scale-[0.98] cursor-pointer}
+  .btn-p{@apply bg-ac border-ac text-white hover:opacity-90}
+  .inp{@apply w-full px-3 py-2 text-sm rounded-lg border border-ln bg-sf text-ink focus:outline-none focus:border-ac focus:ring-2 focus:ring-ac}
+  .t{@apply w-full border-collapse text-sm}
+  .t thead{@apply bg-bg}
+  .t th{@apply text-left text-[11px] font-semibold uppercase tracking-wider text-mu px-4 py-3 border-b border-ln whitespace-nowrap}
+  .t td{@apply px-4 py-3.5 border-b border-ln whitespace-nowrap align-middle}
+  .t tbody tr{@apply hover:bg-bg transition-colors}
+  .t tbody tr:last-child td{border-bottom:0}
+}
+</style>
+</head>
+<body class="font-sans text-sm">
+<div class="md:flex min-h-screen">
+  <aside class="sticky top-0 z-20 border-b md:border-b-0 md:border-r border-ln bg-sf md:w-56 md:h-screen md:flex md:flex-col shrink-0">
+    <div class="flex items-center gap-2 px-4 h-14 border-b border-ln font-semibold">
+      <span class="w-8 h-8 rounded bg-white ring-1 ring-ln flex items-center justify-center overflow-hidden shrink-0 p-0.5"><img src="logo.png" alt="YASRA TEX" class="w-full h-full object-contain"></span><span class="tracking-wide">YASRA TEX</span>
+    </div>
+    <nav id="nv" class="flex md:flex-col gap-1 p-2 overflow-x-auto"></nav>
+    <div id="user-box" class="hidden md:flex mt-auto items-center gap-2 p-4 border-t border-ln"></div>
+  </aside>
+
+  <main class="flex-1 min-w-0">
+    <header class="sticky top-0 z-10 flex items-center justify-between px-4 md:px-6 h-14 border-b border-ln bg-sf">
+      <h1 id="tl" class="font-semibold text-base"></h1>
+      <div class="relative">
+        <button class="btn" onclick="$('#bp').classList.toggle('hidden')" aria-label="Notifications"><i data-lucide="bell" class="w-4 h-4"></i><span id="bc"></span></button>
+        <div id="bp" class="hidden absolute right-0 top-11 w-72 bg-sf border border-ln rounded-lg shadow-lg z-30"></div>
+      </div>
+    </header>
+    <div id="v" class="p-4 md:p-6 space-y-4"></div>
+  </main>
+</div>
+
+<dialog id="dg" class="rounded-xl border border-ln bg-sf text-ink p-0 w-[92%] max-w-md shadow-xl backdrop:bg-black/45"></dialog>
+<div id="ts" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 bg-ink text-bg px-4 py-2 rounded-md opacity-0 transition-opacity pointer-events-none"></div>
+
+<script src="app.js"></script>
+<script>
+let tab = 'deliveries';
+let statusFilter = 'Tous';
+const STATUSES = ['En attente', 'Assignée', 'En cours', 'Livrée', 'Échec', 'Reportée'];
+
+function render() {
+  const role = getRole();
+  const isLivreur = role === 'Livreur';
+
+  const headerBar = `
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex gap-1 bg-sf border border-ln rounded-lg p-1">
+        <button onclick="tab='deliveries';render()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${tab === 'deliveries' ? 'on' : 'text-mu hover:text-ink'}">${I('truck', 'w-3.5 h-3.5')} Livraisons (${deliveries.length})</button>
+        ${!isLivreur ? `<button onclick="tab='employees';render()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${tab === 'employees' ? 'on' : 'text-mu hover:text-ink'}">${I('users', 'w-3.5 h-3.5')} Employés (${employees.length})</button>` : ''}
+      </div>
+      ${!isLivreur ? `<button onclick="${tab === 'deliveries' ? 'openAddDelivery()' : 'openAddEmployee()'}" class="btn btn-p">${I('plus')} ${tab === 'deliveries' ? 'Créer une livraison' : 'Nouvel employé'}</button>` : ''}
+    </div>
+  `;
+
+  if (tab === 'deliveries') {
+    const list = deliveries.filter(d =>
+      (statusFilter === 'Tous' || d.s === statusFilter) &&
+      (!isLivreur || d.e === 'Ahmed M.')
+    );
+
+    $('#v').innerHTML = headerBar + `
+      <div class="flex flex-wrap gap-2">
+        <select onchange="statusFilter=this.value;render()" class="inp w-auto">
+          <option value="Tous">Tous les statuts</option>
+          ${STATUSES.map(s => `<option ${statusFilter === s ? 'selected' : ''}>${s}</option>`).join('')}
+        </select>
+      </div>
+      <div class="${CARD} overflow-x-auto">
+        <table class="t w-full">
+          <thead><tr><th>ID</th><th>Hôtel</th><th>Produit & Qté</th><th>Livreur</th><th>Date</th><th>Statut</th><th>Preuve</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${list.map(d => `
+              <tr>
+                <td class="font-mono text-xs font-medium">${d.id}</td>
+                <td class="font-medium">${d.h}</td>
+                <td>${d.p} <span class="text-xs text-mu">(${d.q})</span></td>
+                <td>${d.e}</td>
+                <td>${d.d}</td>
+                <td>
+                  <select onchange="updateStatus('${d.id}', this.value)" class="text-xs border border-ln rounded px-2 py-1 bg-sf">
+                    ${STATUSES.map(s => `<option ${d.s === s ? 'selected' : ''}>${s}</option>`).join('')}
+                  </select>
+                </td>
+                <td>
+                  ${d.proof
+                    ? `<span class="inline-flex items-center gap-1 text-xs text-ok">${I('image', 'w-3.5 h-3.5')} ${d.proof}</span>`
+                    : `<label class="inline-flex items-center gap-1 text-xs text-ac cursor-pointer hover:underline">${I('upload', 'w-3.5 h-3.5')} Photo<input type="file" accept="image/*" class="hidden" onchange="uploadProof('${d.id}', this)"></label>`
+                  }
+                </td>
+                <td class="flex items-center gap-1">
+                  <button onclick="openReschedule('${d.id}')" class="p-1.5 text-mu hover:text-ac rounded" title="Reprogrammer">${I('calendar')}</button>
+                  ${!isLivreur ? `<button onclick="deleteDelivery('${d.id}')" class="p-1.5 text-mu hover:text-ko rounded" title="Supprimer">${I('trash-2')}</button>` : ''}
+                </td>
+              </tr>
+            `).join('') || `<tr><td colspan="8" class="text-center text-mu py-6">Aucune livraison</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else {
+    $('#v').innerHTML = headerBar + `
+      <div class="${CARD} overflow-x-auto">
+        <table class="t w-full">
+          <thead><tr><th>ID</th><th>Nom</th><th>Rôle</th><th>Téléphone</th><th>Zone</th><th>Statut</th><th></th></tr></thead>
+          <tbody>
+            ${employees.map(emp => `
+              <tr>
+                <td class="font-mono text-xs text-mu">${emp.id}</td>
+                <td class="font-medium">${emp.n}</td>
+                <td>${emp.role}</td>
+                <td>${emp.tel}</td>
+                <td>${emp.zone}</td>
+                <td>${bd(emp.st)}</td>
+                <td class="text-right">
+                  <button onclick="deleteEmployee('${emp.id}')" class="p-1.5 text-mu hover:text-ko rounded">${I('trash-2')}</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+  if (window.lucide) lucide.createIcons();
+}
+
+function updateStatus(id, newStatus) {
+  const d = deliveries.find(x => x.id === id);
+  if (d) {
+    d.s = newStatus;
+    addActivity(`Livraison ${id} passée à "${newStatus}"`);
+    render();
+    toast(`Statut de ${id} mis à jour : ${newStatus}`);
+  }
+}
+
+function uploadProof(id, input) {
+  if (input.files && input.files[0]) {
+    const d = deliveries.find(x => x.id === id);
+    if (d) {
+      d.proof = input.files[0].name;
+      addActivity(`Photo preuve ajoutée pour ${id}`);
+      render();
+      toast(`Photo "${d.proof}" téléversée`);
+    }
+  }
+}
+
+function openReschedule(id) {
+  const d = deliveries.find(x => x.id === id);
+  openModal(`
+    <form onsubmit="saveReschedule(event, '${id}')" class="space-y-3">
+      <div class="flex items-center justify-between"><h3 class="font-semibold">Reprogrammer ${id}</h3><button type="button" onclick="closeModal()">${I('x')}</button></div>
+      <p class="text-xs text-mu">${d.h} · Date actuelle : ${d.d}</p>
+      <input id="rd" type="date" class="inp" required>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal()" class="btn">Annuler</button>
+        <button type="submit" class="btn btn-p">Reprogrammer</button>
+      </div>
+    </form>
+  `);
+}
+
+function saveReschedule(e, id) {
+  e.preventDefault();
+  const d = deliveries.find(x => x.id === id);
+  if (d) {
+    const parts = $('#rd').value.split('-');
+    d.d = `${parts[2]}/${parts[1]}/${parts[0]}`;
+    d.s = 'Reportée';
+    addActivity(`Livraison ${id} reprogrammée au ${d.d}`);
+    closeModal(); render(); toast(`Livraison ${id} reprogrammée`);
+  }
+}
+
+function openAddDelivery() {
+  openModal(`
+    <form onsubmit="saveDelivery(event)">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-ln">
+        <h3 class="font-semibold text-base flex items-center gap-2">${I('truck', 'w-4 h-4 text-ac')} Nouvelle livraison</h3>
+        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg text-mu hover:bg-bg hover:text-ink">${I('x')}</button>
+      </div>
+      <div class="p-5 space-y-3.5">
+        <div><label class="block text-xs font-medium text-mu mb-1">Hôtel</label><select id="dh" class="inp">${hotels.map(h => `<option>${h.n}</option>`).join('')}</select></div>
+        <div><label class="block text-xs font-medium text-mu mb-1">Produit</label><select id="dp" class="inp">${products.map(p => `<option>${p.n}</option>`).join('')}</select></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-medium text-mu mb-1">Quantité</label><input id="dq" type="number" min="1" value="10" class="inp" required></div>
+          <div><label class="block text-xs font-medium text-mu mb-1">Livreur</label><select id="de" class="inp">${employees.map(emp => `<option>${emp.n}</option>`).join('')}</select></div>
+        </div>
+        <div><label class="block text-xs font-medium text-mu mb-1">Date prévue</label><input id="dd" type="date" class="inp" required></div>
+      </div>
+      <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-ln bg-bg rounded-b-xl">
+        <button type="button" onclick="closeModal()" class="btn">Annuler</button>
+        <button type="submit" class="btn btn-p">${I('check')} Créer & Assigner</button>
+      </div>
+    </form>
+  `);
+}
+
+function saveDelivery(e) {
+  e.preventDefault();
+  const parts = $('#dd').value.split('-');
+  const id = 'DEL-0' + (deliveries.length + 13);
+  deliveries.unshift({
+    id, h: $('#dh').value, p: $('#dp').value, q: +$('#dq').value,
+    e: $('#de').value, d: `${parts[2]}/${parts[1]}/${parts[0]}`, s: 'Assignée', proof: ''
+  });
+  addActivity(`Livraison ${id} assignée à ${$('#de').value}`);
+  closeModal(); render(); toast(`Livraison ${id} créée`);
+}
+
+function deleteDelivery(id) {
+  const idx = deliveries.findIndex(d => d.id === id);
+  if (idx > -1) { deliveries.splice(idx, 1); render(); toast(`Livraison ${id} supprimée`); }
+}
+
+function openAddEmployee() {
+  openModal(`
+    <form onsubmit="saveEmployee(event)">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-ln">
+        <h3 class="font-semibold text-base flex items-center gap-2">${I('user-plus', 'w-4 h-4 text-ac')} Nouvel employé</h3>
+        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg text-mu hover:bg-bg hover:text-ink">${I('x')}</button>
+      </div>
+      <div class="p-5 space-y-3.5">
+        <div><label class="block text-xs font-medium text-mu mb-1">Nom complet</label><input id="en" class="inp" placeholder="Ex: Karim B." required></div>
+        <div><label class="block text-xs font-medium text-mu mb-1">Téléphone</label><input id="et" class="inp" placeholder="0550 00 00 00" required></div>
+        <div><label class="block text-xs font-medium text-mu mb-1">Zone</label><input id="ez" class="inp" placeholder="Tipaza" required></div>
+      </div>
+      <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-ln bg-bg rounded-b-xl">
+        <button type="button" onclick="closeModal()" class="btn">Annuler</button>
+        <button type="submit" class="btn btn-p">${I('plus')} Ajouter</button>
+      </div>
+    </form>
+  `);
+}
+
+function saveEmployee(e) {
+  e.preventDefault();
+  employees.unshift({ id: 'EMP-0' + (employees.length + 1), n: $('#en').value, role: 'Livreur', tel: $('#et').value, zone: $('#ez').value, st: 'Disponible' });
+  closeModal(); render(); toast('Employé ajouté');
+}
+
+function deleteEmployee(id) {
+  const idx = employees.findIndex(e => e.id === id);
+  if (idx > -1) { employees.splice(idx, 1); render(); toast('Employé supprimé'); }
+}
+
+initLayout(getRole() === 'Livreur' ? 'Mes Livraisons' : 'Employés & Livraisons', 'deliveries.html');
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YASRA TEX – Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="lucide.min.js"></script>
+<script>
+tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']},colors:{bg:'var(--bg)',sf:'var(--sf)',ln:'var(--ln)',ink:'var(--ink)',mu:'var(--mu)',ac:'var(--ac)',as:'var(--as)',ok:'var(--ok)',ko:'var(--ko)',wa:'var(--wa)',bl:'var(--bl)'}}}}
+</script>
+<style>
+:root{--bg:#f5f6f7;--sf:#fff;--ln:#e2e5e9;--ink:#17212b;--mu:#667381;--ac:#0b7a6e;--acf:#fff;--as:#e3f1ee;--ok:#15803d;--ko:#b42318;--wa:#b45309;--bl:#1d4ed8}
+body{background:var(--bg);color:var(--ink)}
+.bd{background:color-mix(in srgb,currentColor 12%,transparent)}
+.on{background:var(--ac);border-color:var(--ac);color:var(--acf)}
+</style>
+<style type="text/tailwindcss">
+@layer components{
+  .btn{@apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium border border-ln bg-sf text-ink hover:bg-bg hover:border-ac shadow-sm transition-all duration-150 active:scale-[0.98] cursor-pointer}
+  .btn-p{@apply bg-ac border-ac text-white hover:opacity-90}
+}
+</style>
+</head>
+<body class="font-sans text-sm">
+<div class="md:flex min-h-screen">
+  <aside class="sticky top-0 z-20 border-b md:border-b-0 md:border-r border-ln bg-sf md:w-56 md:h-screen md:flex md:flex-col shrink-0">
+    <div class="flex items-center gap-2 px-4 h-14 border-b border-ln font-semibold">
+      <span class="w-8 h-8 rounded bg-white ring-1 ring-ln flex items-center justify-center overflow-hidden shrink-0 p-0.5"><img src="logo.png" alt="YASRA TEX" class="w-full h-full object-contain"></span><span class="tracking-wide">YASRA TEX</span>
+    </div>
+    <nav id="nv" class="flex md:flex-col gap-1 p-2 overflow-x-auto"></nav>
+    <div id="user-box" class="hidden md:flex mt-auto items-center gap-2 p-4 border-t border-ln"></div>
+  </aside>
+
+  <main class="flex-1 min-w-0">
+    <header class="sticky top-0 z-10 flex items-center justify-between px-4 md:px-6 h-14 border-b border-ln bg-sf">
+      <h1 id="tl" class="font-semibold text-base"></h1>
+      <div class="flex items-center gap-2">
+        <div class="relative">
+          <button class="btn" onclick="$('#bp').classList.toggle('hidden')" aria-label="Notifications"><i data-lucide="bell" class="w-4 h-4"></i><span id="bc"></span></button>
+          <div id="bp" class="hidden absolute right-0 top-11 w-72 bg-sf border border-ln rounded-lg shadow-lg z-30"></div>
+        </div>
+      </div>
+    </header>
+    <div id="v" class="p-4 md:p-6 space-y-4"></div>
+  </main>
+</div>
+<div id="ts" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 bg-ink text-bg px-4 py-2 rounded-md opacity-0 transition-opacity pointer-events-none"></div>
+
+<script src="app.js"></script>
+<script>
+function renderDashboard() {
+  const activeHotels = hotels.filter(h => h.st === 'Actif').length;
+  const pendingDeliveries = deliveries.filter(l => ['En attente', 'Assignée', 'En cours'].includes(l.s)).length;
+  const unpaidInvoices = invoices.filter(f => !f.p).length;
+  const pendingReports = reports.filter(r => r.s === 'À valider').length;
+  const failedDeliveries = deliveries.filter(l => l.s === 'Échec').length;
+
+  const kpis = [
+    ['Hôtels actifs', activeHotels, 'building-2'],
+    ['Livraisons totales', deliveries.length, 'truck'],
+    ['En cours / attente', pendingDeliveries, 'clock'],
+    ['Factures non réglées', unpaidInvoices, 'receipt']
+  ];
+
+  const months = [['Juil', 40], ['Août', 55], ['Sept', 48], ['Oct', 70], ['Nov', 62], ['Déc', 90]];
+  const todo = [
+    [pendingReports, 'rapports à valider', roleUrl('reports.html'), 'file-text'],
+    [failedDeliveries, 'livraisons en échec', roleUrl('deliveries.html'), 'alert-circle'],
+    [unpaidInvoices, 'factures non réglées', roleUrl('invoices.html'), 'receipt']
+  ];
+
+  $('#v').innerHTML = `
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      ${kpis.map(k => `
+        <div class="${CARD} p-4">
+          <div class="flex justify-between text-mu text-xs font-medium">${k[0]} ${I(k[2])}</div>
+          <div class="text-2xl font-semibold mt-2">${k[1]}</div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="grid lg:grid-cols-3 gap-4">
+      <div class="${CARD} p-4 lg:col-span-2">
+        <div class="flex items-center justify-between">
+          <h2 class="font-medium flex items-center gap-2">${I('bar-chart-2', 'w-4 h-4 text-ac')} Livraisons par mois</h2>
+          <span class="text-xs text-mu">2026</span>
+        </div>
+        <div class="flex items-end gap-3 h-44 mt-4">
+          ${months.map((m, i) => `
+            <div class="flex-1 flex flex-col items-center justify-end h-full gap-1">
+              <span class="text-xs text-mu">${m[1]}</span>
+              <div class="w-full rounded-sm ${i === 5 ? 'bg-ac' : 'bg-as'}" style="height:${m[1] * 0.8}%"></div>
+              <span class="text-xs text-mu">${m[0]}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="${CARD} p-4">
+        <h2 class="font-medium mb-2 flex items-center gap-2">${I('check-square', 'w-4 h-4 text-ac')} À traiter</h2>
+        ${todo.map(x => `
+          <a href="${x[2]}" class="flex items-center justify-between py-2.5 border-b border-ln last:border-0 hover:text-ac">
+            <span class="flex items-center gap-2">${I(x[3], 'w-4 h-4 text-mu')} <b>${x[0]}</b> ${x[1]}</span>
+            ${I('chevron-right', 'w-4 h-4 text-mu')}
+          </a>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="grid lg:grid-cols-2 gap-4">
+      <div class="${CARD} p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-medium flex items-center gap-2">${I('bell', 'w-4 h-4 text-wa')} Rappels automatiques & réapprovisionnement</h2>
+          <a href="${roleUrl('invoices.html')}" class="text-xs text-ac hover:underline">Voir tout</a>
+        </div>
+        ${reminders.map(r => `
+          <div class="flex items-start justify-between gap-3 py-2.5 border-b border-ln last:border-0">
+            <div>
+              <div class="font-medium text-xs ${r.urgent ? 'text-ko' : 'text-ac'}">${r.type} · ${r.h}</div>
+              <div class="text-xs text-mu mt-0.5">${r.msg}</div>
+            </div>
+            <span class="text-xs px-2 py-0.5 rounded bg-bg text-mu shrink-0">${r.due}</span>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="${CARD} p-4">
+        <h2 class="font-medium mb-2 flex items-center gap-2">${I('activity', 'w-4 h-4 text-ac')} Activité récente</h2>
+        ${activityLog.slice(0, 5).map(a => `
+          <div class="flex justify-between gap-3 py-2.5 border-b border-ln last:border-0 text-xs">
+            <span>${a[0]}</span>
+            <span class="text-mu shrink-0">${a[1]}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  if (window.lucide) lucide.createIcons();
+}
+
+initLayout('Dashboard', 'index.html');
+renderDashboard();
+</script>
+</body>
+</html>

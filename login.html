@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YASRA TEX – Connexion</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="lucide.min.js"></script>
+<script>
+tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']},colors:{bg:'var(--bg)',sf:'var(--sf)',ln:'var(--ln)',ink:'var(--ink)',mu:'var(--mu)',ac:'var(--ac)',as:'var(--as)',ok:'var(--ok)',ko:'var(--ko)',wa:'var(--wa)',bl:'var(--bl)'}}}}
+</script>
+<style>
+:root{--bg:#f5f6f7;--sf:#fff;--ln:#e2e5e9;--ink:#17212b;--mu:#667381;--ac:#0b7a6e;--acf:#fff;--as:#e3f1ee;--ok:#15803d;--ko:#b42318;--wa:#b45309;--bl:#1d4ed8}
+body{background:var(--bg);color:var(--ink)}
+</style>
+<style type="text/tailwindcss">
+@layer components{
+  .btn{@apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium border border-ln bg-sf text-ink hover:bg-bg hover:border-ac shadow-sm transition-all duration-150 active:scale-[0.98] cursor-pointer}
+  .btn-p{@apply bg-ac border-ac text-white hover:opacity-90}
+  .inp{@apply w-full px-3 py-2 text-sm rounded-lg border border-ln bg-sf text-ink focus:outline-none focus:border-ac focus:ring-2 focus:ring-ac}
+}
+</style>
+</head>
+<body class="font-sans text-sm min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-sf border border-ln rounded-xl p-6 shadow-sm">
+    <div class="flex items-center gap-2.5 mb-6">
+      <span class="w-10 h-10 rounded-lg bg-white ring-1 ring-ln flex items-center justify-center overflow-hidden shrink-0 p-0.5"><img src="logo.png" alt="YASRA TEX" class="w-full h-full object-contain"></span>
+      <div>
+        <h1 class="font-semibold text-lg leading-tight">YASRA TEX</h1>
+        <p class="text-xs text-mu">Gestion Hôtelière & Livraisons</p>
+      </div>
+    </div>
+
+    <form onsubmit="handleLogin(event)" class="space-y-4">
+      <div>
+        <label class="block text-xs font-medium text-mu mb-1">Rôle</label>
+        <select id="roleSelect" class="inp">
+          <option value="Commerciale">Commerciale (Sara B.)</option>
+          <option value="Admin">Admin (Yasmine K.)</option>
+          <option value="Livreur">Livreur (Ahmed M.)</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-mu mb-1">Email</label>
+        <input id="emailInput" type="email" class="inp" value="sara@yasratex.dz" required>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-mu mb-1">Mot de passe</label>
+        <input type="password" class="inp" value="••••••••" required>
+      </div>
+      <button type="submit" class="btn btn-p w-full">Se connecter</button>
+    </form>
+
+    <div class="mt-6 pt-5 border-t border-ln">
+      <p class="text-xs text-mu mb-3 text-center">Accès rapide démo (chaque rôle affiche son propre menu)</p>
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="quickLogin('Admin')" class="btn text-xs py-1.5 flex-col gap-1">
+          <i data-lucide="shield" class="w-4 h-4 text-ac"></i><span>Admin</span>
+        </button>
+        <button onclick="quickLogin('Commerciale')" class="btn text-xs py-1.5 flex-col gap-1">
+          <i data-lucide="briefcase" class="w-4 h-4 text-ac"></i><span>Commerciale</span>
+        </button>
+        <button onclick="quickLogin('Livreur')" class="btn text-xs py-1.5 flex-col gap-1">
+          <i data-lucide="truck" class="w-4 h-4 text-ac"></i><span>Livreur</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const roleEmails = { Admin: 'yasmine@yasratex.dz', Commerciale: 'sara@yasratex.dz', Livreur: 'ahmed@yasratex.dz' };
+document.getElementById('roleSelect').addEventListener('change', e => {
+  document.getElementById('emailInput').value = roleEmails[e.target.value];
+});
+function quickLogin(role) {
+  const target = role === 'Livreur' ? 'deliveries.html' : 'index.html';
+  window.location.href = `${target}?role=${encodeURIComponent(role)}`;
+}
+function handleLogin(e) {
+  e.preventDefault();
+  quickLogin(document.getElementById('roleSelect').value);
+}
+lucide.createIcons();
+</script>
+</body>
+</html>

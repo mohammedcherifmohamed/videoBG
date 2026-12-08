@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YASRA TEX – Factures & Rappels</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="lucide.min.js"></script>
+<script>
+tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']},colors:{bg:'var(--bg)',sf:'var(--sf)',ln:'var(--ln)',ink:'var(--ink)',mu:'var(--mu)',ac:'var(--ac)',as:'var(--as)',ok:'var(--ok)',ko:'var(--ko)',wa:'var(--wa)',bl:'var(--bl)'}}}}
+</script>
+<style>
+:root{--bg:#f5f6f7;--sf:#fff;--ln:#e2e5e9;--ink:#17212b;--mu:#667381;--ac:#0b7a6e;--acf:#fff;--as:#e3f1ee;--ok:#15803d;--ko:#b42318;--wa:#b45309;--bl:#1d4ed8}
+body{background:var(--bg);color:var(--ink)}
+.bd{background:color-mix(in srgb,currentColor 12%,transparent)}
+.on{background:var(--ac);border-color:var(--ac);color:var(--acf)}
+</style>
+<style type="text/tailwindcss">
+@layer components{
+  .btn{@apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium border border-ln bg-sf text-ink hover:bg-bg hover:border-ac shadow-sm transition-all duration-150 active:scale-[0.98] cursor-pointer}
+  .btn-p{@apply bg-ac border-ac text-white hover:opacity-90}
+  .inp{@apply w-full px-3 py-2 text-sm rounded-lg border border-ln bg-sf text-ink focus:outline-none focus:border-ac focus:ring-2 focus:ring-ac}
+  .t{@apply w-full border-collapse text-sm}
+  .t thead{@apply bg-bg}
+  .t th{@apply text-left text-[11px] font-semibold uppercase tracking-wider text-mu px-4 py-3 border-b border-ln whitespace-nowrap}
+  .t td{@apply px-4 py-3.5 border-b border-ln whitespace-nowrap align-middle}
+  .t tbody tr{@apply hover:bg-bg transition-colors}
+  .t tbody tr:last-child td{border-bottom:0}
+}
+</style>
+</head>
+<body class="font-sans text-sm">
+<div class="md:flex min-h-screen">
+  <aside class="sticky top-0 z-20 border-b md:border-b-0 md:border-r border-ln bg-sf md:w-56 md:h-screen md:flex md:flex-col shrink-0">
+    <div class="flex items-center gap-2 px-4 h-14 border-b border-ln font-semibold">
+      <span class="w-8 h-8 rounded bg-white ring-1 ring-ln flex items-center justify-center overflow-hidden shrink-0 p-0.5"><img src="logo.png" alt="YASRA TEX" class="w-full h-full object-contain"></span><span class="tracking-wide">YASRA TEX</span>
+    </div>
+    <nav id="nv" class="flex md:flex-col gap-1 p-2 overflow-x-auto"></nav>
+    <div id="user-box" class="hidden md:flex mt-auto items-center gap-2 p-4 border-t border-ln"></div>
+  </aside>
+
+  <main class="flex-1 min-w-0">
+    <header class="sticky top-0 z-10 flex items-center justify-between px-4 md:px-6 h-14 border-b border-ln bg-sf">
+      <h1 id="tl" class="font-semibold text-base"></h1>
+      <div class="relative">
+        <button class="btn" onclick="$('#bp').classList.toggle('hidden')" aria-label="Notifications"><i data-lucide="bell" class="w-4 h-4"></i><span id="bc"></span></button>
+        <div id="bp" class="hidden absolute right-0 top-11 w-72 bg-sf border border-ln rounded-lg shadow-lg z-30"></div>
+      </div>
+    </header>
+    <div id="v" class="p-4 md:p-6 space-y-4"></div>
+  </main>
+</div>
+
+<dialog id="dg" class="rounded-xl border border-ln bg-sf text-ink p-0 w-[92%] max-w-md shadow-xl backdrop:bg-black/45"></dialog>
+<div id="ts" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 bg-ink text-bg px-4 py-2 rounded-md opacity-0 transition-opacity pointer-events-none"></div>
+
+<script src="app.js"></script>
+<script>
+let filterStatus = 'Toutes';
+
+function render() {
+  const list = invoices.filter(f =>
+    filterStatus === 'Toutes' ||
+    (filterStatus === 'Réglée' && f.p) ||
+    (filterStatus === 'Non réglée' && !f.p)
+  );
+
+  $('#v').innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex gap-2">
+        <select onchange="filterStatus=this.value;render()" class="inp w-auto">
+          <option ${filterStatus === 'Toutes' ? 'selected' : ''}>Toutes</option>
+          <option ${filterStatus === 'Réglée' ? 'selected' : ''}>Réglée</option>
+          <option ${filterStatus === 'Non réglée' ? 'selected' : ''}>Non réglée</option>
+        </select>
+      </div>
+      <button onclick="openAddInvoice()" class="btn btn-p">${I('plus')} Nouvelle facture</button>
+    </div>
+
+    <div class="grid lg:grid-cols-3 gap-4">
+      <div class="${CARD} lg:col-span-2 overflow-x-auto">
+        <table class="t w-full">
+          <thead><tr><th>Code facture</th><th>Hôtel</th><th>Date</th><th>Montant</th><th>Statut</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${list.map(f => `
+              <tr>
+                <td class="font-mono text-xs font-semibold">${f.c}</td>
+                <td class="font-medium">${f.h}</td>
+                <td class="text-mu">${f.date}</td>
+                <td>${f.amount}</td>
+                <td>${bd(f.p ? 'Réglée' : 'Non réglée')}</td>
+                <td class="flex items-center gap-1">
+                  <button onclick="toggleInvoice('${f.c}')" class="btn text-xs py-1 px-2">${f.p ? 'Marquer non réglée' : 'Marquer réglée'}</button>
+                  <button onclick="deleteInvoice('${f.c}')" class="p-1.5 text-mu hover:text-ko rounded">${I('trash-2')}</button>
+                </td>
+              </tr>
+            `).join('') || `<tr><td colspan="6" class="text-center text-mu py-6">Aucune facture</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="${CARD} p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-medium flex items-center gap-2">${I('bell', 'w-4 h-4 text-wa')} Rappels & Relances</h2>
+          <span class="text-xs text-mu">${reminders.length} actifs</span>
+        </div>
+        <div class="space-y-2.5">
+          ${reminders.map(r => `
+            <div class="p-3 rounded-lg border border-ln bg-bg">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold ${r.urgent ? 'text-ko' : 'text-ac'}">${r.type}</span>
+                <span class="text-[11px] text-mu">${r.due}</span>
+              </div>
+              <div class="font-medium text-xs mt-1">${r.h}</div>
+              <div class="text-xs text-mu mt-0.5">${r.msg}</div>
+              <button onclick="sendReminder('${r.id}')" class="mt-2 text-xs text-ac hover:underline flex items-center gap-1">${I('send', 'w-3 h-3')} Envoyer relance</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+  if (window.lucide) lucide.createIcons();
+}
+
+function toggleInvoice(code) {
+  const f = invoices.find(x => x.c === code);
+  if (f) {
+    f.p = !f.p;
+    addActivity(`Facture ${code} marquée "${f.p ? 'Réglée' : 'Non réglée'}"`);
+    render();
+    toast(`Facture ${code} mise à jour`);
+  }
+}
+
+function deleteInvoice(code) {
+  const idx = invoices.findIndex(x => x.c === code);
+  if (idx > -1) { invoices.splice(idx, 1); render(); toast(`Facture ${code} supprimée`); }
+}
+
+function openAddInvoice() {
+  openModal(`
+    <form onsubmit="saveInvoice(event)">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-ln">
+        <h3 class="font-semibold text-base flex items-center gap-2">${I('receipt', 'w-4 h-4 text-ac')} Nouvelle facture</h3>
+        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg text-mu hover:bg-bg hover:text-ink">${I('x')}</button>
+      </div>
+      <div class="p-5 space-y-3.5">
+        <div><label class="block text-xs font-medium text-mu mb-1">Hôtel</label><select id="ih" class="inp">${hotels.map(h => `<option>${h.n}</option>`).join('')}</select></div>
+        <div><label class="block text-xs font-medium text-mu mb-1">Montant</label><input id="ia" class="inp" placeholder="75 000 DA" required></div>
+        <div><label class="block text-xs font-medium text-mu mb-1">Statut</label><select id="ip" class="inp"><option value="false">Non réglée</option><option value="true">Réglée</option></select></div>
+      </div>
+      <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-ln bg-bg rounded-b-xl">
+        <button type="button" onclick="closeModal()" class="btn">Annuler</button>
+        <button type="submit" class="btn btn-p">${I('plus')} Créer</button>
+      </div>
+    </form>
+  `);
+}
+
+function saveInvoice(e) {
+  e.preventDefault();
+  const code = 'INV-2026-00' + (invoices.length + 38);
+  invoices.unshift({ c: code, h: $('#ih').value, amount: $('#ia').value, date: 'Aujourd’hui', p: $('#ip').value === 'true' });
+  addActivity(`Facture ${code} créée (${$('#ia').value})`);
+  closeModal(); render(); toast(`Facture ${code} créée`);
+}
+
+function sendReminder(id) {
+  const r = reminders.find(x => x.id === id);
+  if (r) {
+    addActivity(`Relance envoyée à ${r.h}`);
+    toast(`Relance envoyée à ${r.h}`);
+  }
+}
+
+initLayout('Factures & Rappels', 'invoices.html');
+render();
+</script>
+</body>
+</html>

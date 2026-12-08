@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YASRA TEX – Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="lucide.min.js"></script>
+<script>
+tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif']},colors:{bg:'var(--bg)',sf:'var(--sf)',ln:'var(--ln)',ink:'var(--ink)',mu:'var(--mu)',ac:'var(--ac)',as:'var(--as)',ok:'var(--ok)',ko:'var(--ko)',wa:'var(--wa)',bl:'var(--bl)'}}}}
+</script>
+<style>
+:root{--bg:#f5f6f7;--sf:#fff;--ln:#e2e5e9;--ink:#17212b;--mu:#667381;--ac:#0b7a6e;--acf:#fff;--as:#e3f1ee;--ok:#15803d;--ko:#b42318;--wa:#b45309;--bl:#1d4ed8;--mu2:#667381;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1418;--sf:#161c22;--ln:#27303a;--ink:#e8edf2;--mu:#93a1af;--ac:#2dd4bf;--acf:#06201d;--as:#12302d;--ok:#4ade80;--ko:#f87171;--wa:#fbbf24;--bl:#60a5fa;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1418;--sf:#161c22;--ln:#27303a;--ink:#e8edf2;--mu:#93a1af;--ac:#2dd4bf;--acf:#06201d;--as:#12302d;--ok:#4ade80;--ko:#f87171;--wa:#fbbf24;--bl:#60a5fa;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--sf);z-index:10}
+.stk{position:sticky;top:env(safe-area-inset-top,0px)}
+.bd{background:color-mix(in srgb,currentColor 12%,transparent)}
+.on{background:var(--ac);border-color:var(--ac);color:var(--acf)}
+.btn-p{background:var(--ac);border-color:var(--ac);color:var(--acf)}
+.btn.btn-p{background:var(--ac);border-color:var(--ac);color:var(--acf)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+</style>
+<style type="text/tailwindcss">
+@layer components{
+.t th{@apply text-left text-xs font-medium text-mu px-4 py-2.5 border-b border-ln whitespace-nowrap}
+.t td{@apply px-4 py-3 border-b border-ln whitespace-nowrap}
+.t tbody tr:last-child td{border-bottom:0}
+.btn{@apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium border border-ln bg-sf hover:bg-bg}
+.inp{@apply w-full px-3 py-2 text-sm rounded-md border border-ln bg-sf text-ink}
+}
+</style>
+</head>
+<body class="font-sans text-sm">
+<div class="md:flex min-h-screen">
+  <aside class="stk z-20 border-b md:border-b-0 md:border-r border-ln bg-sf md:w-56 md:h-screen md:flex md:flex-col shrink-0">
+    <div class="flex items-center gap-2 px-4 h-14 border-b border-ln font-semibold">
+      <span class="w-8 h-8 rounded bg-white ring-1 ring-ln flex items-center justify-center overflow-hidden shrink-0 p-0.5"><img src="logo.png" alt="YASRA TEX" class="w-full h-full object-contain"></span><span class="tracking-wide">YASRA TEX</span>
+    </div>
+    <nav id="nv" class="flex md:flex-col gap-1 p-2 overflow-x-auto"></nav>
+    <div class="hidden md:flex mt-auto items-center gap-2 p-4 border-t border-ln">
+      <i data-lucide="user" class="w-4 h-4 text-mu"></i>
+      <div><div class="font-medium">Commerciale</div><div class="text-xs text-mu">YASRA TEX</div></div>
+    </div>
+  </aside>
+  <main class="flex-1 min-w-0">
+    <header class="stk z-10 flex items-center justify-between px-4 md:px-6 h-14 border-b border-ln bg-sf">
+      <h1 id="tl" class="font-semibold text-base"></h1>
+      <div class="relative">
+        <button class="btn" onclick="$('#bp').classList.toggle('hidden')" aria-label="Notifications"><i data-lucide="bell" class="w-4 h-4"></i><span id="bc"></span></button>
+        <div id="bp" class="hidden absolute right-0 top-11 w-64 bg-sf border border-ln rounded-lg p-1"></div>
+      </div>
+    </header>
+    <div id="v" class="p-4 md:p-6"></div>
+  </main>
+</div>
+<aside id="dr" class="fixed inset-y-0 right-0 z-30 w-full sm:w-96 bg-sf border-l border-ln p-5 overflow-y-auto translate-x-full transition-transform"></aside>
+<dialog id="dg" class="rounded-lg border border-ln bg-sf text-ink p-5 w-[92%] max-w-md backdrop:bg-black/40"></dialog>
+<div id="ts" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 bg-ink text-bg px-4 py-2 rounded-md opacity-0 transition-opacity pointer-events-none"></div>
+
+<script>
+const $=s=>document.querySelector(s),I=(n,c='w-4 h-4')=>`<i data-lucide="${n}" class="${c}"></i>`,C='bg-sf border border-ln rounded-lg';
+const B={'Actif':'ok','Livrée':'ok','Réglée':'ok','Validé':'ok','Échec':'ko','Non réglée':'ko','En cours':'bl','Assignée':'wa','En attente':'wa','À valider':'wa','À corriger':'wa','Reportée':'mu','Inactif':'mu'};
+const bd=t=>`<span class="bd inline-block px-2 py-0.5 rounded text-xs font-medium text-${B[t]}">${t}</span>`;
+const ST=['En attente','Assignée','En cours','Livrée','Échec','Reportée'],EM=['Ahmed','Karim','Mohamed'];
+const S={q:'',f:'Tous',r:'RAP-031'};
+const hotels=[
+{id:1,n:'Hôtel Royal',k:4,v:'Tipaza',c:'M. Benali',t:'0550 00 00 00',st:'Actif',l:'15/09/2026',nx:'Février 2027',hi:[['15/09/2026','Produit A',20],['12/02/2026','Produit A',15],['20/08/2025','Produit A',30]]},
+{id:2,n:'Hôtel Les Pins',k:3,v:'Koléa',c:'Mme Haddad',t:'0661 00 00 00',st:'Actif',l:'02/11/2026',nx:'Mai 2027',hi:[['02/11/2026','Produit A',12],['14/03/2026','Produit B',8]]},
+{id:3,n:'Hôtel La Corniche',k:5,v:'Tipaza',c:'M. Messaoud',t:'0770 00 00 00',st:'Actif',l:'28/10/2026',nx:'Avril 2027',hi:[['28/10/2026','Produit A',30],['05/04/2026','Produit A',25],['11/10/2025','Produit B',18]]},
+{id:4,n:'Hôtel Le Phare',k:3,v:'Cherchell',c:'M. Zerrouki',t:'0555 00 00 00',st:'Inactif',l:'19/06/2025',nx:'À définir',hi:[['19/06/2025','Produit A',8]]},
+{id:5,n:'Hôtel Le Rivage',k:4,v:'Tipaza',c:'Mme Amrani',t:'0671 00 00 00',st:'Actif',l:'30/11/2026',nx:'Juin 2027',hi:[['30/11/2026','Produit B',14]]}];
+const liv=[
+{id:'DEL-018',h:'Hôtel Le Rivage',e:'Karim',q:14,d:'30/11/2026',s:'Livrée'},{id:'DEL-017',h:'Hôtel Royal',e:'Ahmed',q:20,d:'10/12/2026',s:'Livrée'},
+{id:'DEL-016',h:'Hôtel Les Pins',e:'Karim',q:12,d:'12/12/2026',s:'En cours'},{id:'DEL-015',h:'Hôtel Le Phare',e:'Ahmed',q:8,d:'08/12/2026',s:'Échec'},
+{id:'DEL-014',h:'Hôtel La Corniche',e:'Mohamed',q:30,d:'14/12/2026',s:'Assignée'},{id:'DEL-013',h:'Hôtel Royal',e:'Karim',q:15,d:'16/12/2026',s:'En attente'},
+{id:'DEL-012',h:'Hôtel Les Pins',e:'Mohamed',q:10,d:'20/12/2026',s:'Reportée'}];
+const rap=[
+{id:'RAP-031',l:'DEL-017',e:'Ahmed',h:'Hôtel Royal',d:'10/12/2026',q:20,s:'À valider',fb:'L’hôtel est satisfait, la livraison est conforme.',ob:'Produit remis au responsable. Installation faite en salle technique.'},
+{id:'RAP-030',l:'DEL-018',e:'Karim',h:'Hôtel Le Rivage',d:'30/11/2026',q:14,s:'Validé',fb:'Aucune remarque.',ob:'Livraison à la réception, signature obtenue.'},
+{id:'RAP-029',l:'DEL-015',e:'Ahmed',h:'Hôtel Le Phare',d:'08/12/2026',q:8,s:'À valider',fb:'Responsable absent.',ob:'Hôtel fermé pour travaux, nouvelle visite à prévoir.'},
+{id:'RAP-028',l:'DEL-014',e:'Mohamed',h:'Hôtel La Corniche',d:'28/10/2026',q:30,s:'À corriger',fb:'Quantité à confirmer.',ob:'Rapport incomplet : photos manquantes.'}];
+const fac=[{c:'INV-2026-0042',p:false},{c:'INV-2026-0041',p:true},{c:'INV-2026-0040',p:false},{c:'INV-2026-0039',p:true},{c:'INV-2026-0038',p:true}];
+const log=[['Ahmed a envoyé le rapport RAP-031','il y a 5 min'],['Livraison DEL-018 terminée','hier'],['Facture INV-2026-0042 créée','hier'],['Karim a mis DEL-016 en cours','il y a 2 jours']];
+const add=m=>log.unshift([m,'à l’instant']);
+const tt=m=>{const t=$('#ts');t.textContent=m;t.classList.remove('opacity-0');clearTimeout(tt.h);tt.h=setTimeout(()=>t.classList.add('opacity-0'),2200)};
+const nbR=()=>rap.filter(r=>r.s=='À valider').length,nbL=()=>liv.filter(l=>l.s=='Échec').length,nbF=()=>fac.filter(f=>!f.p).length;
+
+const dash=()=>{
+const K=[['Hôtels actifs',hotels.filter(h=>h.st=='Actif').length,'building-2'],['Livraisons',liv.length,'truck'],['En cours ou en attente',liv.filter(l=>['En attente','Assignée','En cours'].includes(l.s)).length,'clock'],['Factures non réglées',nbF(),'receipt']];
+const mo=[['Juil',40],['Août',55],['Sept',48],['Oct',70],['Nov',62],['Déc',90]];
+const tr=[[nbR(),'rapports à valider','#rapports','file-text'],[nbL(),'livraisons en échec','#livraisons','alert-circle'],[nbF(),'factures non réglées','#factures','receipt']];
+return `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${K.map(k=>`<div class="${C} p-4"><div class="flex justify-between text-mu">${k[0]}${I(k[2])}</div><div class="text-2xl font-semibold mt-2">${k[1]}</div></div>`).join('')}</div>
+<div class="grid lg:grid-cols-3 gap-3 mt-3">
+<div class="${C} p-4 lg:col-span-2"><h2 class="font-medium">Livraisons par mois</h2><div class="flex items-end gap-3 h-44 mt-4">${mo.map((m,i)=>`<div class="flex-1 flex flex-col items-center justify-end h-full gap-1"><span class="text-xs text-mu">${m[1]}</span><div class="w-full rounded-sm ${i==5?'bg-ac':'bg-as'}" style="height:${m[1]*.8}%"></div><span class="text-xs text-mu">${m[0]}</span></div>`).join('')}</div></div>
+<div class="${C} p-4"><h2 class="font-medium mb-1">À traiter</h2>${tr.map(x=>`<a href="${x[2]}" class="flex items-center justify-between py-2.5 border-b border-ln last:border-0"><span class="flex items-center gap-2">${I(x[3],'w-4 h-4 text-mu')}<b>${x[0]}</b> ${x[1]}</span>${I('chevron-right','w-4 h-4 text-mu')}</a>`).join('')}</div></div>
+<div class="${C} p-4 mt-3"><h2 class="font-medium mb-1">Activité récente</h2>${log.slice(0,5).map(a=>`<div class="flex justify-between gap-3 py-2 border-b border-ln last:border-0"><span>${a[0]}</span><span class="text-mu shrink-0">${a[1]}</span></div>`).join('')}</div>`};
+
+const hrows=()=>hotels.filter(h=>(h.n+h.v+h.c).toLowerCase().includes(S.q.toLowerCase())).map(h=>`<tr class="cursor-pointer hover:bg-bg" onclick="oh(${h.id})"><td class="font-medium">${h.n}</td><td>${h.v}</td><td>${h.c}</td><td>${h.l}</td><td>${h.hi.length}</td><td>${bd(h.st)}</td></tr>`).join('')||'<tr><td colspan="6" class="text-mu">Aucun hôtel ne correspond à cette recherche.</td></tr>';
+const hotV=()=>`<div class="relative max-w-sm mb-3"><span class="absolute left-3 top-2.5 text-mu">${I('search')}</span><input class="inp pl-9" placeholder="Rechercher un hôtel, une ville, un contact" value="${S.q}" oninput="S.q=this.value;$('#hb').innerHTML=hrows()"></div>
+<div class="${C} overflow-x-auto"><table class="t w-full"><thead><tr><th>Hôtel</th><th>Ville</th><th>Contact</th><th>Dernier achat</th><th>Achats</th><th>Statut</th></tr></thead><tbody id="hb">${hrows()}</tbody></table></div>`;
+const oh=id=>{const h=hotels.find(x=>x.id==id);$('#dr').innerHTML=`<div class="flex justify-between items-start"><div><h2 class="font-semibold text-lg">${h.n}</h2><p class="text-mu">${h.k} étoiles, ${h.v}</p></div><button class="btn" onclick="ch()" aria-label="Fermer">${I('x')}</button></div><div class="mt-3">${bd(h.st)}</div>
+<dl class="grid grid-cols-2 gap-3 mt-4">${[['Contact',h.c],['Téléphone',h.t],['Agent assigné','Commerciale'],['Dernier achat',h.l],['Prochaine relance',h.nx]].map(x=>`<div><dt class="text-mu text-xs">${x[0]}</dt><dd class="font-medium">${x[1]}</dd></div>`).join('')}</dl>
+<h3 class="font-medium mt-6 mb-2">Historique des achats</h3><div class="${C}"><table class="t w-full"><thead><tr><th>Date</th><th>Produit</th><th>Qté</th></tr></thead><tbody>${h.hi.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div>`;$('#dr').classList.remove('translate-x-full');lucide.createIcons()};
+const ch=()=>$('#dr').classList.add('translate-x-full');
+
+const lrows=()=>liv.filter(l=>S.f=='Tous'||l.s==S.f).map(l=>`<tr><td class="font-medium">${l.id}</td><td>${l.h}</td><td>${l.e}</td><td>${l.d}</td><td>${l.q}</td><td><select class="bd text-xs font-medium rounded px-2 py-1 text-${B[l.s]}" onchange="us('${l.id}',this.value)" aria-label="Statut">${ST.map(s=>`<option class="bg-sf text-ink" ${s==l.s?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')||'<tr><td colspan="6" class="text-mu">Aucune livraison avec ce statut.</td></tr>';
+const livV=()=>`<div class="flex flex-wrap items-center justify-between gap-3 mb-3"><div class="flex flex-wrap gap-2">${['Tous',...ST].map(s=>`<button onclick="S.f='${s}';go()" class="px-3 py-1 rounded-full border border-ln ${S.f==s?'on':'bg-sf'}">${s}</button>`).join('')}</div><button class="btn btn-p" onclick="od()">${I('plus')}Nouvelle livraison</button></div>
+<div class="${C} overflow-x-auto"><table class="t w-full"><thead><tr><th>N°</th><th>Hôtel</th><th>Employé</th><th>Date</th><th>Qté</th><th>Statut</th></tr></thead><tbody>${lrows()}</tbody></table></div>`;
+const us=(id,s)=>{liv.find(l=>l.id==id).s=s;add(`${id} : statut « ${s} »`);go()};
+const od=()=>{const g=$('#dg');g.innerHTML=`<form onsubmit="nl(event)" class="space-y-3"><h2 class="font-semibold text-base">Nouvelle livraison</h2>
+<label class="block"><span class="text-mu">Hôtel</span><select name="h" class="inp mt-1">${hotels.map(h=>`<option>${h.n}</option>`).join('')}</select></label>
+<label class="block"><span class="text-mu">Employé</span><select name="e" class="inp mt-1">${EM.map(e=>`<option>${e}</option>`).join('')}</select></label>
+<div class="grid grid-cols-2 gap-3"><label class="block"><span class="text-mu">Quantité</span><input name="q" type="number" min="1" value="10" required class="inp mt-1"></label><label class="block"><span class="text-mu">Date</span><input name="d" type="date" value="2026-12-21" required class="inp mt-1"></label></div>
+<div class="flex justify-end gap-2 pt-2"><button type="button" class="btn" onclick="$('#dg').close()">Annuler</button><button class="btn btn-p">Créer la livraison</button></div></form>`;g.showModal()};
+const nl=e=>{e.preventDefault();const f=e.target,id='DEL-0'+(liv.length+12);liv.unshift({id,h:f.h.value,e:f.e.value,q:f.q.value,d:f.d.value.split('-').reverse().join('/'),s:'Assignée'});add(`Livraison ${id} assignée à ${f.e.value}`);$('#dg').close();tt('Livraison créée');go()};
+
+const rapV=()=>{const r=rap.find(x=>x.id==S.r);return `<div class="grid lg:grid-cols-3 gap-3"><div class="${C} divide-y divide-ln self-start">${rap.map(x=>`<button onclick="S.r='${x.id}';go()" class="w-full text-left p-4 ${x.id==S.r?'bg-as':'hover:bg-bg'}"><div class="flex justify-between"><span class="font-medium">${x.id}</span>${bd(x.s)}</div><p class="text-mu mt-1">${x.h}, ${x.e}, ${x.d}</p></button>`).join('')}</div>
+<div class="${C} p-5 lg:col-span-2"><div class="flex justify-between items-start gap-3"><div><h2 class="font-semibold text-base">Rapport ${r.id}</h2><p class="text-mu">Livraison ${r.l}</p></div>${bd(r.s)}</div>
+<dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">${[['Employé',r.e],['Hôtel',r.h],['Date',r.d],['Quantité',r.q]].map(x=>`<div><dt class="text-mu text-xs">${x[0]}</dt><dd class="font-medium">${x[1]}</dd></div>`).join('')}</dl>
+<h3 class="font-medium mt-5">Avis de l’hôtel</h3><p class="mt-1">${r.fb}</p><h3 class="font-medium mt-4">Observations</h3><p class="mt-1">${r.ob}</p>
+<h3 class="font-medium mt-4 mb-2">Pièces jointes</h3><div class="flex gap-2">${[1,2,3].map(()=>`<div class="w-20 h-16 rounded-md border border-ln bg-bg grid place-items-center text-mu">${I('image','w-5 h-5')}</div>`).join('')}</div>
+<div class="flex flex-wrap gap-2 mt-6 pt-4 border-t border-ln"><button class="btn btn-p" onclick="rs('Validé')">${I('check')}Valider</button><button class="btn" onclick="rs('À corriger')">${I('pencil')}Demander une modification</button><button class="btn" onclick="tt('Export PDF disponible dans la version finale')">${I('download')}Exporter en PDF</button></div></div></div>`};
+const rs=s=>{const r=rap.find(x=>x.id==S.r);r.s=s;add(`Rapport ${r.id} : ${s}`);tt(s=='Validé'?'Rapport validé':'Modification demandée à '+r.e);go()};
+
+const facV=()=>`<p class="text-mu mb-3">${nbF()} non réglées sur ${fac.length}</p><div class="${C} overflow-x-auto"><table class="t w-full"><thead><tr><th>Code facture</th><th>Statut</th><th></th></tr></thead><tbody>${fac.map((f,i)=>`<tr><td class="font-medium">${f.c}</td><td>${bd(f.p?'Réglée':'Non réglée')}</td><td class="text-right"><button class="btn" onclick="tf(${i})">${f.p?'Marquer non réglée':'Marquer réglée'}</button></td></tr>`).join('')}</tbody></table></div>`;
+const tf=i=>{fac[i].p=!fac[i].p;add(`Facture ${fac[i].c} : ${fac[i].p?'réglée':'non réglée'}`);go()};
+
+const V={dashboard:['Tableau de bord',dash,'layout-dashboard'],hotels:['Hôtels',hotV,'building-2'],livraisons:['Livraisons',livV,'truck'],rapports:['Rapports',rapV,'file-text'],factures:['Factures',facV,'receipt']};
+function go(){
+  const k=V[location.hash.slice(1)]?location.hash.slice(1):'dashboard';
+  $('#tl').textContent=V[k][0];$('#v').innerHTML=V[k][1]();
+  $('#nv').innerHTML=Object.entries(V).map(([id,v])=>`<a href="#${id}" class="flex items-center gap-2 px-3 py-2 rounded-md whitespace-nowrap ${id==k?'bg-as text-ac font-medium':'text-mu hover:bg-bg'}">${I(v[2])}${v[0]}</a>`).join('');
+  const n=nbR()+nbL()+nbF();$('#bc').textContent=n;
+  $('#bp').innerHTML=[[nbR(),'rapports à valider','#rapports'],[nbL(),'livraisons en échec','#livraisons'],[nbF(),'factures non réglées','#factures']].map(x=>`<a href="${x[2]}" onclick="$('#bp').classList.add('hidden')" class="block px-3 py-2 rounded-md hover:bg-bg"><b>${x[0]}</b> ${x[1]}</a>`).join('');
+  lucide.createIcons();
+}
+addEventListener('hashchange',()=>{ch();go()});
+go();
+</script>
+</body>
+</html>
